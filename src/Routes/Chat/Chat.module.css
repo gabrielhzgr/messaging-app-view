@@ -1,0 +1,29 @@
+.chat {
+  flex: 2;
+  padding: 0 10px;
+  position: relative;
+}
+
+.message {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: fit-content;
+}
+
+.from-me {
+  background-color: var(--accent-color);
+  align-self: flex-end;
+}
+
+.to-me {
+  background-color: var(--div-color);
+}
+.content {
+  display: flex;
+  width: fit-content;
+  text-wrap: wrap;
+  padding: 10px;
+  border-radius: 10px;
+}

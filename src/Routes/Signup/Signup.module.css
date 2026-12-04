@@ -1,0 +1,62 @@
+.signup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.form {
+  font-weight: bolder;
+  color: var(--bg-color);
+  background-color: var(--fg-color);
+  box-shadow: var(--box-shadow);
+  min-width: fit-content;
+  padding: 15px;
+}
+
+.form input {
+  background-color: var(--div-color);
+  color: var(--bg-color);
+  border: none;
+  width: 100%;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+}
+
+.form > * {
+  width: 100%;
+}
+
+.form .profile-pic {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 360px;
+  height: 360px;
+  background-color: var(--div-color);
+  border-radius: 100%;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.form .profile-pic input {
+  display: none;
+}
+
+.form .profile-pic span {
+  width: fit-content;
+  text-align: center;
+}
+
+.form h3 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.default-profile {
+  font-size: 4em;
+  opacity: 0.5;
+}

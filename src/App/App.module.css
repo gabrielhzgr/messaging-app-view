@@ -1,0 +1,123 @@
+.app {
+  flex: 1;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.7s ease;
+  --title-font: Ubuntu, sans-serif;
+  font-family: Lora, serif;
+  --second-color: orange;
+  --third-color: dodgerblue;
+  --accent-color: rgb(26, 203, 135);
+  --text-shadow: -1px 2px var(--accent-color);
+  --box-shadow: -4px 4px var(--accent-color);
+}
+
+.app main {
+  display: flex;
+  flex: 1;
+  padding: 20px;
+  justify-content: center;
+  height: fit-content;
+  position: relative;
+}
+
+.light {
+  --fg-color: rgb(3, 15, 20);
+  --bg-color: whitesmoke;
+  color: var(--fg-color);
+  background-color: var(--bg-color);
+  --div-color: rgba(128, 128, 128, 0.129);
+}
+
+.dark {
+  --fg-color: whitesmoke;
+  --bg-color: rgb(24, 18, 14);
+  color: var(--fg-color);
+  background-color: var(--bg-color);
+  --div-color: rgba(128, 128, 128, 0.15);
+}
+
+@keyframes loading {
+  from {
+    background-color: darkgray;
+  }
+
+  to {
+    background-color: grey;
+  }
+}
+
+:global(.clickable) {
+  text-decoration: none;
+  color: var(--fg-color);
+  text-shadow: var(--text-shadow);
+  font-weight: bolder;
+  cursor: pointer;
+}
+
+:global(.clickable.pushed) {
+  text-shadow: none;
+  color: var(--fg-color);
+}
+
+:global(.loading) {
+  animation-name: loading;
+  animation-duration: 5s;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+:global(.button) {
+  padding: 15px;
+  width: fit-content;
+  background-color: var(--fg-color);
+  color: var(--bg-color);
+  text-shadow: none;
+  box-shadow: var(--box-shadow);
+}
+
+:global(.button.pushed) {
+  color: var(--bg-color);
+  box-shadow: none;
+}
+
+:global(label:has(input:required)::before) {
+  content: "* ";
+  color: red;
+}
+
+:global(*:disabled) {
+  background-color: rgba(128, 128, 128, 0.951) !important;
+  color: var(--fg-color) !important;
+  box-shadow: none !important;
+}
+
+:global(button.disabled) {
+  background-color: rgba(128, 128, 128, 0.951) !important;
+  color: var(--fg-color) !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  cursor: auto;
+}
+
+:global(a.disabled) {
+  color: var(--fg-color) !important;
+  text-shadow: none !important;
+  pointer-events: none;
+  cursor: auto;
+}
+
+:global(.icon) {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+
+
+@media (max-width: 600px) {
+  .app main {
+    padding: 0px;
+  }
+}
