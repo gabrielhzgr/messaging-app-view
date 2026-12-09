@@ -2,6 +2,13 @@
   flex: 2;
   padding: 0 10px;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.messages {
+  flex: 3;
 }
 
 .message {
@@ -26,4 +33,38 @@
   text-wrap: wrap;
   padding: 10px;
   border-radius: 10px;
+}
+
+.send-form {
+  flex: 1;
+  bottom: 0;
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  max-height: fit-content;
+}
+
+.send-form input {
+  background-color: var(--div-color);
+  border: none;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  width: 95%;
+  color: var(--fg-color);
+  max-height: fit-content;
+}
+
+.send-form button {
+  background-color: var(--accent-color);
+  width: 5%;
+  padding: 7px;
+  border-radius: 5px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.send-form button span {
+  color: var(--fg-color);
 }

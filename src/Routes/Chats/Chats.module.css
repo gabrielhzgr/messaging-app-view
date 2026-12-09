@@ -25,12 +25,24 @@
   gap: 5px;
 }
 
-.chat-selection form button {
+.chat-selection .form-search input {
+  color: var(--fg-color);
+}
+
+.button-search {
   background-color: var(--div-color);
   border: none;
   padding: 5px;
   border-radius: 100%;
   cursor: pointer;
+}
+
+.button-search:hover {
+  background-color: dodgerblue;
+}
+
+.button-search span {
+  color: var(--fg-color);
 }
 
 .chat-list {
@@ -83,5 +95,77 @@ li a {
 }
 
 .last-message .content {
+  color: grey;
+}
+
+.unread-number {
+  border-radius: 100%;
+  background-color: var(--accent-color);
+  color: var(--fg-color);
+}
+
+.chat-selection > section {
+  background-color: var(--div-color);
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  position: relative;
+}
+
+.chat-selection > .hidden {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.searched-title {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.searched-title .clear {
+  background-color: var(--div-color);
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+
+.clear:hover {
+  background-color: red;
+  cursor: pointer;
+}
+
+.search-results > * {
+  margin-bottom: 10px;
+}
+
+.close-search {
+  background-color: var(--div-color);
+  padding: 5px;
+  margin-bottom: 25px;
+}
+
+.close-search:hover {
+  background-color: red;
+  cursor: pointer;
+}
+
+.arrow-icon {
+  background-color: var(--div-color);
+  border-radius: 100%;
+  padding: 3px;
+  cursor: pointer;
+}
+
+.arrow-icon:hover {
+  background-color: dodgerblue;
+}
+
+.online-title {
+  display: flex;
+  gap: 10px;
+}
+
+.no-online {
   color: grey;
 }

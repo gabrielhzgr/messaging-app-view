@@ -22,7 +22,7 @@ const router = createBrowserRouter([
         ),
         children: [
           { index: true, element: <DefaultChat /> },
-          { path: ":id", element: <Chat /> },
+          { path: ":toUsername", element: <Chat /> },
         ],
       },
 

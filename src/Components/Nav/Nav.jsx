@@ -24,8 +24,6 @@ function Nav() {
     auth.logout();
   }
 
-  console.log(connected);
-
   return (
     <nav className={`${styles["nav"]}`}>
       <h1 className={styles["main-title"]}>

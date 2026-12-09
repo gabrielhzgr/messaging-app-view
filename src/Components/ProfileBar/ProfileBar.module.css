@@ -1,8 +1,11 @@
 .profile-bar {
+  max-height: fit-content;
+  flex: 1;
   display: flex;
   align-items: center;
   background-color: var(--div-color);
   padding: 10px;
   border-radius: 10px;
   gap: 10px;
+  cursor: pointer;
 }

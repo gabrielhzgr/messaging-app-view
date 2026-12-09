@@ -44,7 +44,7 @@ function AuthProvider({ children }) {
         setUser(result.user);
         setToken(result.token);
         setPending(false);
-        router.navigate("/");
+        router.navigate("/chats");
       }
     } catch (err) {
       setError(err);

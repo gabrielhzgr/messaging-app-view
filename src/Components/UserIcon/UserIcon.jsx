@@ -15,6 +15,7 @@ function UserIcon({ name, lastName, profilePicUrl, connected }) {
     <div className={styles["user-icon-wrap"]}>
       {icon}
       <div
+        title={connected ? "online" : "offline"}
         className={`${styles["status-dot"]} ${connected ? styles["connected"] : styles["offline"]}`}
       ></div>
     </div>

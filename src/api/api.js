@@ -61,8 +61,8 @@ class User extends API {
     });
 
     if (response.status == 200) {
-      const { users } = await response.json();
-      return { users };
+      const { user, token } = await response.json();
+      return { user, token };
     } else {
       let error = await response.json();
       return {
@@ -78,8 +78,11 @@ class User extends API {
   }
 
   async getUsers(username) {
-    const url = `${this.baseUrl}/users/?username=${username}`;
-    const response = await fetch(url);
+    const url = `${this.baseUrl}/users?username=${username}`;
+    const response = await fetch(url, {
+      headers: this.getHeaders(),
+      method: "GET",
+    });
     if (response.status == 200) {
       const { users } = await response.json();
       return { users };

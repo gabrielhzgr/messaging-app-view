@@ -19,42 +19,42 @@ function useChats() {
           for (const chat of result.messages) {
             let key, chatObj;
             if (chat[0].authorid == auth.user.id) {
-              key = chat[0].recipientid;
+              key = chat[0].recipientusername;
               let {
-                recipientid,
-                recipientname,
-                recipientlastname,
-                recipientusername,
-                recipientprofilepicurl,
+                recipientName,
+                recipientLastName,
+                recipientUsername,
+                recipientProfilePicUrl,
               } = chat[0];
 
               chatObj = {
+                unread: 0,
                 with: {
-                  id: recipientid,
-                  name: recipientname,
-                  lastname: recipientlastname,
-                  username: recipientusername,
-                  profilepicurl: recipientprofilepicurl,
+                  name: recipientName,
+                  lastName: recipientLastName,
+                  username: recipientUsername,
+                  profilePicUrl: recipientProfilePicUrl,
+                  connected: false,
                 },
                 messages: chat,
               };
               chats.set(key, chatObj);
             } else {
-              key = chat[0].authorid;
+              key = chat[0].authorusername;
               let {
-                authorid,
-                authorname,
-                authorlastname,
-                authorusername,
-                authorprofilepicurl,
+                authorName,
+                authorLastName,
+                authorUsername,
+                authorProfilePicUrl,
               } = chat[0];
               chatObj = {
+                unread: 0,
                 with: {
-                  id: authorid,
-                  name: authorname,
-                  lastname: authorlastname,
-                  username: authorusername,
-                  profilepicurl: authorprofilepicurl,
+                  name: authorName,
+                  lastname: authorLastName,
+                  username: authorUsername,
+                  profilepicurl: authorProfilePicUrl,
+                  connected: false,
                 },
                 messages: chat,
               };
