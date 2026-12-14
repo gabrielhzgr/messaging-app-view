@@ -1,25 +1,37 @@
 import styles from "./Chat.module.css";
 import { useParams } from "react-router";
 import { ChatContext } from "../Chats/Chats.jsx";
-import { useContext, useEffect } from "react";
+import { memo, useContext, useEffect, useRef } from "react";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
 import { useNavigate } from "react-router";
 import useAuth from "../../Hooks/useAuth.jsx";
+
 function Chat() {
   const { toUsername } = useParams();
   const navigate = useNavigate();
   const { chats, socket, selectedUsername, setSelectedUsername } =
     useContext(ChatContext);
   const auth = useAuth();
+  const inputRef = useRef();
+  const messagesRef = useRef();
+
+  useEffect(() => {
+    /*
+    if (chats && selectedUsername == toUsername) {
+      inputRef.current.value = "";
+      messagesRef.current.scrollTo(0, messagesRef.current.scrollHeight);
+    }
+      */
+  }, [chats]);
 
   function handleSendMessage(e) {
-    let { username, name, lastName, profilePicUrl } = auth.user;
+    let { id, username, name, lastName, profilePicUrl } = auth.user;
     e.preventDefault();
-    const message = e.querySelector("input").value;
+    const message = e.target.querySelector("input").value;
     socket.emit(
       "chat",
-      { username, name, lastName, profilePicUrl },
-      toUsername,
+      { id, username, name, lastName, profilePicUrl },
+      { ...chats.get(toUsername).with },
       message,
     );
   }
@@ -39,16 +51,24 @@ function Chat() {
   if (chats && chats.get(toUsername)) {
     return (
       <section className={styles["chat"]}>
-        <ProfileBar user={chats.get(toUsername).with} />
-        <section className={styles["messages"]}>
+        <ProfileBar
+          user={chats.get(toUsername).with}
+          connected={chats.get(toUsername).with.connected}
+        />
+        <section ref={messagesRef} className={styles["messages"]}>
           {chats.get(toUsername).messages.map((message) => {
             return <Message message={message} />;
           })}
         </section>
         <form className={styles["send-form"]} onSubmit={handleSendMessage}>
-          <input type="text" placeholder="Send message..." required />
+          <input
+            ref={inputRef}
+            type="text"
+            placeholder="Send message..."
+            required
+          />
           <button>
-            <span classN="material-symbols-outlined">send</span>
+            <span className="material-symbols-outlined">send</span>
           </button>
         </form>
       </section>
@@ -65,7 +85,7 @@ const Message = ({ message }) => {
   return (
     <article className={`${styles["message"]} `}>
       <span
-        className={`${styles["content"]} ${message.authortoUsername == auth.user.toUsername ? styles["from-me"] : styles["to-me"]}`}
+        className={`${styles["content"]} ${message.authorId == auth.user.id ? styles["from-me"] : styles["to-me"]}`}
       >
         {message.content}
       </span>
@@ -74,4 +94,4 @@ const Message = ({ message }) => {
 };
 
 export { DefaultChat };
-export default Chat;
+export default memo(Chat);

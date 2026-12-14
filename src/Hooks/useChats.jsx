@@ -18,9 +18,10 @@ function useChats() {
           const chats = new Map();
           for (const chat of result.messages) {
             let key, chatObj;
-            if (chat[0].authorid == auth.user.id) {
-              key = chat[0].recipientusername;
+            if (chat[0].authorId == auth.user.id) {
+              key = chat[0].recipientUsername;
               let {
+                recipientId,
                 recipientName,
                 recipientLastName,
                 recipientUsername,
@@ -30,6 +31,7 @@ function useChats() {
               chatObj = {
                 unread: 0,
                 with: {
+                  id: recipientId,
                   name: recipientName,
                   lastName: recipientLastName,
                   username: recipientUsername,
@@ -40,8 +42,9 @@ function useChats() {
               };
               chats.set(key, chatObj);
             } else {
-              key = chat[0].authorusername;
+              key = chat[0].authorUsername;
               let {
+                authorId,
                 authorName,
                 authorLastName,
                 authorUsername,
@@ -50,10 +53,11 @@ function useChats() {
               chatObj = {
                 unread: 0,
                 with: {
+                  id: authorId,
                   name: authorName,
-                  lastname: authorLastName,
+                  lastName: authorLastName,
                   username: authorUsername,
-                  profilepicurl: authorProfilePicUrl,
+                  profilePicUrl: authorProfilePicUrl,
                   connected: false,
                 },
                 messages: chat,

@@ -5,6 +5,7 @@ import Signup from "./Routes/Signup/Signup.jsx";
 import Chats from "./Routes/Chats/Chats.jsx";
 import Chat from "./Routes/Chat/Chat.jsx";
 import { DefaultChat } from "./Routes/Chat/Chat.jsx";
+import ProfileUpdate from "./Routes/ProfileUpdate/ProfileUpdate.jsx";
 import ErrorPage from "./Routes/ErrorPage/ErrorPage.jsx";
 import Fallback from "./Components/Fallback/Fallback.jsx";
 const router = createBrowserRouter([
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
 
       { path: "log-in", element: <Login /> },
       { path: "sign-up", element: <Signup /> },
+      { path: "profile-update", element: <ProfileUpdate /> },
     ],
   },
 ]);

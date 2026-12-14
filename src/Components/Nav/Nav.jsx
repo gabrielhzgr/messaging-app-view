@@ -1,5 +1,6 @@
 import Link from "../Link/Link.jsx";
 import { useContext } from "react";
+import { useNavigate } from "react-router";
 import ThemeContext from "../../Contexts/ThemeContext.jsx";
 import useAuth from "../../Hooks/useAuth.jsx";
 import { useRef } from "react";
@@ -12,12 +13,17 @@ function Nav() {
   const auth = useAuth();
   const userInfoRef = useRef(null);
   const { connected } = useContext(ConnectionContext);
+  const navigate = useNavigate();
 
   function handleInfoClick(e) {
     e.preventDefault();
     e.stopPropagation();
     userInfoRef.current.classList.toggle(styles["active"]);
     userInfoRef.current.focus();
+  }
+
+  function handleUpdateProfile() {
+    navigate("/profile-update");
   }
 
   function handleLogout() {
@@ -56,6 +62,7 @@ function Nav() {
       </ul>
       {auth.user ? (
         <nav className={styles["user-info"]} ref={userInfoRef}>
+          <Button onClick={handleUpdateProfile}>Update profile</Button>
           <Button onClick={handleLogout}>Logout</Button>
         </nav>
       ) : null}

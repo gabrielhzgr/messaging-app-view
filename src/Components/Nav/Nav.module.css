@@ -56,6 +56,7 @@
 
 .user-info {
   display: none;
+  gap: 10px;
 }
 
 .active {

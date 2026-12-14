@@ -21,32 +21,51 @@ function Chats() {
     useContext(ConnectionContext);
 
   useEffect(() => {
-    if (socket) {
-      socket.on(auth.user.username, (fromUser, message) => {
-        if (!chats.get(fromUser.username)) {
-          let unread = selectedUsername == fromUser.username ? 0 : 1;
-          let newChat = {
-            with: { ...fromUser },
-            messages: [message],
-            unread,
-          };
-          let clone = new Map([
-            [fromUser.username, newChat],
-            ...Array.from(chats),
-          ]);
+    function incomingMessage(fromUser, message) {
+      if (!chats.get(fromUser.username)) {
+        let unread = selectedUsername == fromUser.username ? 0 : 1;
+        let newChat = {
+          with: { ...fromUser },
+          messages: [message],
+          unread,
+        };
+        let clone = new Map([
+          [fromUser.username, newChat],
+          ...Array.from(chats),
+        ]);
+        setChats(clone);
+      } else {
+        const updatedChat = {
+          ...chats.get(fromUser.username),
+          messages: [...chats.get(fromUser.username).messages, message],
+        };
+        let clone = new Map(chats);
+        if (chats.size == 1) {
+          clone.set(fromUser.username, updatedChat);
           setChats(clone);
         } else {
-          const updatedChat = {
-            ...chats.get(fromUser),
-            messages: [...chats.get(fromUser.username).messages, message],
-          };
-          let clone = new Map(chats);
           clone.delete(fromUser.username);
-          setChats([[fromUser.username, updatedChat], ...Array.from(clone)]);
+          setChats(
+            new Map([[fromUser.username, updatedChat], ...Array.from(clone)]),
+          );
         }
+      }
+    }
+
+    if (chats && socket) {
+      socket.on(auth.user.username, incomingMessage);
+      socket.on(`online_${auth.user.username}`, () => {
+        socket.emit(`online_${auth.user.username}`);
       });
     }
+
+    return () => {
+      if (chats && socket) {
+        socket.off(auth.user.username, incomingMessage);
+      }
+    };
   }, [chats, socket]);
+
   useEffect(() => {
     function initSocket() {
       const url = import.meta.env.VITE_DEV_MESSAGING_BASE;
@@ -116,26 +135,43 @@ const OnlineUsers = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (socket) {
-      let { username, name, lastName, profilePicUrl } = auth.user;
+    function tellActive() {
+      let { id, username, name, lastName, profilePicUrl } = auth.user;
+      socket.emit("active", { id, username, name, lastName, profilePicUrl });
+    }
 
-      socket.emit("online");
-      socket.emit("active", { username, name, lastName, profilePicUrl });
-
-      socket.on("online", () => {
-        socket.emit("active", { username, name, lastName, profilePicUrl });
+    function getActive(user) {
+      setOnlineUsers((users) => {
+        if (!users) {
+          setOnlineUsers({ [user.username]: user });
+        } else {
+          setOnlineUsers({ ...users, [user.username]: user });
+        }
       });
+      console.log(onlineUsers);
+    }
 
-      socket.on("active", (user) => {
-        setOnlineUsers((users) => {
-          if (!users) {
-            setOnlineUsers({ [user.username]: user });
-          } else {
-            setOnlineUsers({ ...users, [user.username]: user });
-          }
-        });
+    function removeActive(user) {
+      setOnlineUsers((onlineUsers) => {
+        let clone = { ...onlineUsers };
+        delete clone[user.username];
+        return clone;
       });
     }
+
+    if (socket) {
+      socket.on("online", tellActive);
+      socket.on("active", getActive);
+      socket.on("offline", removeActive);
+    }
+
+    return () => {
+      if (socket) {
+        socket.off("online", tellActive);
+        socket.off("active", getActive);
+        socket.off("offline", removeActive);
+      }
+    };
   }, [socket]);
 
   function handleSelectSearch(user) {
@@ -343,7 +379,9 @@ const ChatList = () => {
             .keys()
             .toArray()
             .map((key) => {
-              socket.on(`online_${key}`, () => {
+              socket.emit("isOnline", key);
+
+              socket.on(`active_${key}`, () => {
                 const clone = new Map(chats);
                 clone.set(key, {
                   ...clone.get(key),
@@ -374,6 +412,7 @@ const ChatList = () => {
               const { unread } = chats.get(key).unread;
               return (
                 <NavLink
+                  key={key}
                   to={key}
                   onClick={() => {
                     setSelectedUsername(key);
