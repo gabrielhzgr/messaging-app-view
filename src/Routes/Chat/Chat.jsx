@@ -7,22 +7,42 @@ import { useNavigate } from "react-router";
 import useAuth from "../../Hooks/useAuth.jsx";
 
 function Chat() {
-  const { toUsername } = useParams();
+  const { chatId } = useParams();
   const navigate = useNavigate();
-  const { chats, socket, selectedUsername, setSelectedUsername } =
-    useContext(ChatContext);
+  const messagesRef = useRef(null);
+  const inputRef = useRef(null);
+  const {
+    chats,
+    socket,
+    chatType,
+    setChatType,
+    selectedChat,
+    setSelectedChat,
+  } = useContext(ChatContext);
   const auth = useAuth();
-  const inputRef = useRef();
-  const messagesRef = useRef();
+
+  const chatLength =
+    chats && chats.get(chatId) && chats.get(chatId).messages.length;
 
   useEffect(() => {
-    /*
-    if (chats && selectedUsername == toUsername) {
-      inputRef.current.value = "";
-      messagesRef.current.scrollTo(0, messagesRef.current.scrollHeight);
+    if (chatType == "chats") {
+      if (chats && !chats.get(chatId)) {
+        navigate("/chats");
+      } else {
+        setChatType("chats");
+        setSelectedChat(chatId);
+      }
     }
-      */
-  }, [chats]);
+  }, [chatId]);
+
+  useEffect(() => {
+    if (chatLength) {
+      if (chatType == "chats" && selectedChat == chatId) {
+        messagesRef.current.scrollTo(0, messagesRef.current.scrollHeight);
+        inputRef.current.scrollTo(0, inputRef.current.scrollHeight);
+      }
+    }
+  }, [chatLength]);
 
   function handleSendMessage(e) {
     let { id, username, name, lastName, profilePicUrl } = auth.user;
@@ -30,33 +50,22 @@ function Chat() {
     const message = e.target.querySelector("input").value;
     socket.emit(
       "chat",
+      chatId,
       { id, username, name, lastName, profilePicUrl },
-      { ...chats.get(toUsername).with },
+      { ...chats.get(chatId).with },
       message,
     );
   }
 
-  useEffect(() => {
-    if (!(chats && chats.get(toUsername))) {
-      navigate("/chats");
-    }
-    if (toUsername !== selectedUsername && chats.get(toUsername).unread > 0) {
-      let clone = new Map(chats);
-      clone.set(toUsername, { ...chats[toUsername], unread: 0 });
-    }
-
-    setSelectedUsername(toUsername);
-  }, [toUsername]);
-
-  if (chats && chats.get(toUsername)) {
+  if (chats && chats.get(chatId)) {
     return (
       <section className={styles["chat"]}>
         <ProfileBar
-          user={chats.get(toUsername).with}
-          connected={chats.get(toUsername).with.connected}
+          user={chats.get(chatId).with}
+          connected={chats.get(chatId).with.connected}
         />
         <section ref={messagesRef} className={styles["messages"]}>
-          {chats.get(toUsername).messages.map((message) => {
+          {chats.get(chatId).messages.map((message) => {
             return <Message message={message} />;
           })}
         </section>
@@ -71,6 +80,12 @@ function Chat() {
             <span className="material-symbols-outlined">send</span>
           </button>
         </form>
+      </section>
+    );
+  } else {
+    return (
+      <section className={styles["chat"]}>
+        <span>Pending</span>
       </section>
     );
   }

@@ -33,7 +33,7 @@
   width: fit-content;
   text-wrap: wrap;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 25px;
 }
 
 .send-form {
@@ -54,6 +54,7 @@
   width: 95%;
   color: var(--fg-color);
   max-height: fit-content;
+  border-radius: 25px;
 }
 
 .send-form button {

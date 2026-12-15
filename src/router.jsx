@@ -15,15 +15,16 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        path: "chats",
+        path: ":chatType",
         element: (
           <Fallback>
             <Chats />
           </Fallback>
         ),
+
         children: [
           { index: true, element: <DefaultChat /> },
-          { path: ":toUsername", element: <Chat /> },
+          { path: ":chatId", element: <Chat /> },
         ],
       },
 

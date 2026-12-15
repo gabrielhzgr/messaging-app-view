@@ -169,3 +169,12 @@ li a {
 .no-online {
   color: grey;
 }
+
+.tab {
+  padding: 5px;
+  margin-right: 10px;
+}
+
+.tab-section {
+  margin-bottom: 10px;
+}

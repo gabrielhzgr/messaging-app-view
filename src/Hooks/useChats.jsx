@@ -19,7 +19,7 @@ function useChats() {
           for (const chat of result.messages) {
             let key, chatObj;
             if (chat[0].authorId == auth.user.id) {
-              key = chat[0].recipientUsername;
+              key = chat[0].chatId;
               let {
                 recipientId,
                 recipientName,
@@ -42,7 +42,7 @@ function useChats() {
               };
               chats.set(key, chatObj);
             } else {
-              key = chat[0].authorUsername;
+              key = chat[0].chatId;
               let {
                 authorId,
                 authorName,
