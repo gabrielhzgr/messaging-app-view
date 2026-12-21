@@ -1,17 +1,18 @@
 import styles from "./ProfileBar.module.css";
 import UserIcon from "../UserIcon/UserIcon";
-function ProfileBar({ user, connected, onClick }) {
-  let { name, lastname, username } = user;
+function ProfileBar({ user, onClick, connected = false }) {
+  let { id, name, lastName, username, profilePicUrl } = user;
 
   return (
     <section className={styles["profile-bar"]} onClick={onClick}>
       <UserIcon
-        profilePicUrl={user.profilePicUrl}
-        name={user.name}
-        lastName={user.lastName}
+        id={id}
+        name={name}
+        lastName={lastName}
         connected={connected}
+        profilePicUrl={profilePicUrl}
       />
-      <span>{`${name} ${lastname ?? ""} (${username})`} </span>
+      <span>{`${name} ${lastName ?? ""} (${username})`} </span>
     </section>
   );
 }

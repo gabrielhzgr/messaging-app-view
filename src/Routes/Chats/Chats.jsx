@@ -11,13 +11,12 @@ import ChatContext from "../../Contexts/ChatContext.jsx";
 import ConnectionContext from "../../Contexts/ConnectionContext.jsx";
 import UserIcon from "../../Components/UserIcon/UserIcon.jsx";
 import api from "../../api/api.js";
+import getChatRoom from "../../lib/getChatRoom.js";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
 function Chats() {
   const [socket, setSocket] = useState(null);
   const auth = useAuth();
   const [selectedChat, setSelectedChat] = useState(null);
-  const [selectedGroup, setSelectedGroup] = useState(null);
-  const [chatType, setChatType] = useState("chats");
 
   const { chats, setChats, isPending, error } = useChats();
   const { setConnected, setConnectionError, connectionError } =
@@ -25,41 +24,57 @@ function Chats() {
 
   useEffect(() => {
     function incomingMessage(chatId, fromUser, toUser, message) {
-      if (!chats.get(chatId)) {
-        let unread =
-          chatType == "chats" && selectedChat == chatId
-            ? 0
-            : chats.get(chatId).unread + 1;
+      console.log("incoming message");
 
-        let newChat = {
-          with: fromUser.id == auth.user.id ? toUser : fromUser,
-          messages: [message],
-          unread,
-        };
-        let clone = new Map([[chatId, newChat], ...Array.from(chats)]);
-        setChats(clone);
+      if (!chats.get(chatId)) {
+        setChats((chats) => {
+          let newChat = {
+            with: fromUser.id == auth.user.id ? toUser : fromUser,
+            messages: [message],
+          };
+          let clone = new Map([[chatId, newChat], ...Array.from(chats)]);
+          return clone;
+        });
       } else {
-        const updatedChat = {
-          ...chats.get(chatId),
-          messages: [...chats.get(chatId).messages, message],
-        };
-        let clone = new Map(chats);
         if (chats.size == 1) {
-          clone.set(chatId, updatedChat);
-          setChats(clone);
+          setChats((chats) => {
+            const updatedChat = {
+              ...chats.get(chatId),
+              messages: [...chats.get(chatId).messages, message],
+            };
+            let clone = new Map(chats);
+            clone.set(chatId, updatedChat);
+            return clone;
+          });
         } else {
-          clone.delete(chatId);
-          setChats(new Map([[chatId, updatedChat], ...Array.from(clone)]));
+          setChats((chats) => {
+            let clone = new Map(chats);
+            const updatedChat = {
+              ...chats.get(chatId),
+              messages: [...chats.get(chatId).messages, message],
+            };
+            clone.delete(chatId);
+            return new Map([[chatId, updatedChat], ...Array.from(clone)]);
+          });
         }
       }
     }
 
+    function askedOnline() {
+      console.log("got asked particularly");
+
+      socket.emit(`online_${auth.user.id}`);
+    }
+
     if (chats && socket) {
       socket.on("chat", incomingMessage);
+      socket.on(`askOnline_${auth.user.id}`, askedOnline);
     }
 
     return () => {
       if (chats && socket) {
+        socket.off("chat", incomingMessage);
+        socket.off(`askOnline_${auth.user.id}`, askedOnline);
         socket.off(auth.user.username, incomingMessage);
       }
     };
@@ -106,13 +121,9 @@ function Chats() {
       <ChatContext
         value={{
           chats,
-          setChatType,
           setChats,
           selectedChat,
           setSelectedChat,
-          selectedGroup,
-          setSelectedGroup,
-          chatType,
           socket,
           isPending,
           error,
@@ -124,10 +135,6 @@ function Chats() {
           <ul className={styles["tab-section"]}>
             <NavLink
               to={"/chats"}
-              onClick={() => {
-                setChatType("chats");
-                setSelectedGroup(null);
-              }}
               className={({ isActive, isPending }) =>
                 isPending
                   ? "pending"
@@ -142,7 +149,6 @@ function Chats() {
               to={"/groups"}
               onClick={() => {
                 setSelectedChat(null);
-                setChatType("groups");
               }}
               className={({ isActive, isPending }) =>
                 isPending
@@ -155,7 +161,7 @@ function Chats() {
               Groups
             </NavLink>
           </ul>
-          {chatType == "chats" ? <ChatList /> : <GroupList />}
+          {chats ? <ChatList /> : null}
         </section>
         <Outlet />
       </ChatContext>
@@ -172,65 +178,70 @@ const OnlineUsers = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    function tellActive() {
-      let { id, username, name, lastName, profilePicUrl } = auth.user;
-      socket.emit("active", { id, username, name, lastName, profilePicUrl });
-    }
-
-    function getActive(user) {
+    function removeOnline(removeUser) {
       setOnlineUsers((users) => {
-        if (!users) {
-          setOnlineUsers({ [user.id]: user });
-        } else {
-          setOnlineUsers({ ...users, [user.id]: user });
+        if (users) {
+          let clone = { ...users };
+          for (const [key, user] of Object.entries(users)) {
+            if (user.id == removeUser.id) {
+              delete clone[key];
+            }
+          }
+          return clone;
         }
       });
-      console.log(onlineUsers);
     }
-
-    function removeActive(user) {
-      setOnlineUsers((onlineUsers) => {
-        let clone = { ...onlineUsers };
-        delete clone[user.username];
-        return clone;
+    function confirmOnline(user) {
+      const chatId = getChatRoom(auth.user.id, user.id);
+      setOnlineUsers((users) => {
+        if (!users) {
+          return { [chatId]: user };
+        } else {
+          return { ...users, [chatId]: user };
+        }
       });
     }
 
-    function tellActiveChat() {
-      socket.emit(`confirmOnline_${auth.user.id}`);
+    function askedOnline() {
+      let { id, username, name, lastName, profilePicUrl } = auth.user;
+      socket.emit("confirmOnline", {
+        id,
+        username,
+        name,
+        lastName,
+        profilePicUrl,
+      });
     }
-
     if (socket) {
-      socket.emit("isOnline");
-      socket.emit(`confirmOnline_${auth.user.id}`);
-      socket.on("isOnline", tellActive);
-      socket.on("active", getActive);
-      socket.on(`confirmOnline_${auth.user.id}`, tellActiveChat);
-      socket.on("offline", removeActive);
+      socket.on("askOnline", askedOnline); //Got asked if online
+      socket.on("online", confirmOnline); //Got user online
+      socket.on("offline", removeOnline); // Got user disconneced
     }
 
     return () => {
       if (socket) {
-        socket.off("isOnline", tellActive);
-        socket.off("active", getActive);
-        socket.off(`confirmOnline_${auth.user.id}`, tellActiveChat);
-        socket.off("offline", removeActive);
+        socket.off("askOnline", askedOnline);
+        socket.off("online", confirmOnline);
+        socket.off("offline", removeOnline);
       }
     };
   }, [socket]);
 
-  function handleSelectSearch(user) {
-    if (!chats.get(user.username)) {
-      let newChat = {
-        with: { ...user },
-        messages: [],
-        unread: 0,
-      };
-      let clone = new Map([[user.username, newChat], ...Array.from(chats)]);
-      setChats(clone);
-      navigate(`/chats/${user.username}`);
+  function handleSelectSearch(user, chatId) {
+    console.log("handle select online");
+
+    if (!chats.get(chatId)) {
+      setChats((chats) => {
+        let newChat = {
+          with: { ...user },
+          messages: [],
+        };
+        let clone = new Map([[chatId, newChat], ...Array.from(chats)]);
+        return clone;
+      });
+      navigate(`/chats/${chatId}`);
     } else {
-      navigate(`/chats/${user.username}`);
+      navigate(`/chats/${chatId}`);
     }
     setShowing(false);
     setSelectedUsername(user.username);
@@ -271,14 +282,14 @@ const OnlineUsers = () => {
         ) : null}
         {onlineUsers ? (
           <ul className={styles["online-users"]}>
-            {Object.keys(onlineUsers).map((username) => {
-              let user = onlineUsers[username];
+            {Object.keys(onlineUsers).map((chatId) => {
+              let user = onlineUsers[chatId];
               return (
                 <ProfileBar
-                  key={username}
+                  key={user.id}
                   user={user}
                   connected={true}
-                  onClick={() => handleSelectSearch(user)}
+                  onClick={() => handleSelectSearch(user, chatId)}
                 />
               );
             })}
@@ -293,13 +304,14 @@ const FormSearch = () => {
   const [showing, setShowing] = useState(true);
   const [searchedUsers, setSearchedUsers] = useState(null);
   const [error, setError] = useState(null);
-  const [isPending, setPending] = useState(null);
+  const [isPending, setPending] = useState(false);
   const { chats, setChats } = useContext(ChatContext);
   const navigate = useNavigate();
 
   async function handleSearch(e) {
     try {
       e.preventDefault();
+      setSearchedUsers(null);
       setPending(true);
       const input = e.target.querySelector("input");
       const search = input.value;
@@ -321,17 +333,16 @@ const FormSearch = () => {
   }
 
   function handleSelectSearch(user) {
-    if (!chats.get(user.chatid)) {
+    if (!chats.get(user.chatId)) {
       let newChat = {
         with: { ...user },
         messages: [],
-        unread: 0,
       };
-      let clone = new Map([[user.username, newChat], ...Array.from(chats)]);
+      let clone = new Map([[user.chatId, newChat], ...Array.from(chats)]);
       setChats(clone);
-      navigate(`/chats/${user.chatid}`);
+      navigate(`/chats/${user.chatId}`);
     } else {
-      navigate(`/chats/${user.chatid}`);
+      navigate(`/chats/${user.chatId}`);
     }
     setSearchedUsers(null);
   }
@@ -383,7 +394,11 @@ const FormSearch = () => {
           <section className={styles["searched-title"]}>
             <h2>Search Results</h2>
             <span
-              onClick={() => setSearchedUsers(null)}
+              onClick={() => {
+                setSearchedUsers(null);
+                setError(null);
+                setPending(false);
+              }}
               className={styles["clear"]}
             >
               Clear
@@ -399,7 +414,6 @@ const FormSearch = () => {
               return (
                 <ProfileBar
                   user={user}
-                  online={false}
                   onClick={() => handleSelectSearch(user)}
                 />
               );
@@ -411,13 +425,8 @@ const FormSearch = () => {
   }
 };
 
-const GroupList = () => {
-  return <>Groups</>;
-};
-
 const ChatList = () => {
-  const { chats, setChats, setSelectedChat, isPending, socket } =
-    useContext(ChatContext);
+  const { chats, isPending } = useContext(ChatContext);
 
   return (
     <ul className={styles["chat-list"]}>
@@ -429,58 +438,29 @@ const ChatList = () => {
             .keys()
             .toArray()
             .map((chatId) => {
-              socket.emit("joinPriv", chatId);
-
-              socket.emit("isUserOnline", chats.get(chatId).with.id);
-
-              socket.on(`active_${chats.get(chatId).with.id}`, () => {
-                const clone = new Map(chats);
-                clone.set(chatId, {
-                  ...clone.get(chatId),
-                  with: { ...clone.get(chatId).with, connected: true },
-                });
-
-                setChats(clone);
-              });
-
-              socket.on(`offline_${chats.get(chatId).with.id}`, () => {
-                const clone = new Map(chats);
-                clone.set(chatId, {
-                  ...clone.get(chatId),
-                  with: { ...clone.get(chatId).with, connected: false },
-                });
-
-                setChats(clone);
-              });
-
               const lastChat =
                 chats.get(chatId).messages.length > 0
                   ? chats.get(chatId).messages[
                       chats.get(chatId).messages.length - 1
                     ].content
                   : "";
-              const { name, lastName, profilePicUrl, connected } =
+              const { id, name, lastName, profilePicUrl } =
                 chats.get(chatId).with;
 
-              const { unread } = chats.get(chatId);
               return (
                 <NavLink
                   key={chatId}
                   to={chatId}
-                  onClick={() => {
-                    console.log(chatId);
-                    setSelectedChat(chatId);
-                  }}
                   className={({ isActive, isPending }) =>
                     isPending ? "pending" : isActive ? styles["active"] : ""
                   }
                 >
                   <section className={styles["select-chat"]}>
                     <UserIcon
+                      id={id}
                       name={name}
                       lastName={lastName}
                       profilePicUrl={profilePicUrl}
-                      connected={connected}
                     />
                     <span className={styles["last-message"]}>
                       <span
@@ -488,9 +468,6 @@ const ChatList = () => {
                       >{`${name ? name : ""} ${lastName ? lastName : ""}`}</span>
                       <span className={styles["content"]}>{lastChat}</span>
                     </span>
-                    {unread > 0 ? (
-                      <span className={styles["unread-number"]}>{unread}</span>
-                    ) : null}
                   </section>
                   <section className={styles["last-messages"]}></section>
                 </NavLink>

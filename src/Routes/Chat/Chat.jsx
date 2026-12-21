@@ -1,6 +1,6 @@
 import styles from "./Chat.module.css";
 import { useParams } from "react-router";
-import { ChatContext } from "../Chats/Chats.jsx";
+import ChatContext from "../../Contexts/ChatContext.jsx";
 import { memo, useContext, useEffect, useRef } from "react";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
 import { useNavigate } from "react-router";
@@ -11,36 +11,26 @@ function Chat() {
   const navigate = useNavigate();
   const messagesRef = useRef(null);
   const inputRef = useRef(null);
-  const {
-    chats,
-    socket,
-    chatType,
-    setChatType,
-    selectedChat,
-    setSelectedChat,
-  } = useContext(ChatContext);
+  const { chats, socket } = useContext(ChatContext);
+
+  console.log(socket);
+
   const auth = useAuth();
 
   const chatLength =
     chats && chats.get(chatId) && chats.get(chatId).messages.length;
 
   useEffect(() => {
-    if (chatType == "chats") {
-      if (chats && !chats.get(chatId)) {
-        navigate("/chats");
-      } else {
-        setChatType("chats");
-        setSelectedChat(chatId);
-      }
+    if (chats && !chats.get(chatId)) {
+      navigate("/chats");
     }
   }, [chatId]);
 
   useEffect(() => {
     if (chatLength) {
-      if (chatType == "chats" && selectedChat == chatId) {
-        messagesRef.current.scrollTo(0, messagesRef.current.scrollHeight);
-        inputRef.current.scrollTo(0, inputRef.current.scrollHeight);
-      }
+      messagesRef.current.scrollTo(0, messagesRef.current.scrollHeight);
+      inputRef.current.scrollTo(0, inputRef.current.scrollHeight);
+      inputRef.current.value = "";
     }
   }, [chatLength]);
 
@@ -52,7 +42,7 @@ function Chat() {
       "chat",
       chatId,
       { id, username, name, lastName, profilePicUrl },
-      { ...chats.get(chatId).with },
+      chats.get(chatId).with,
       message,
     );
   }
@@ -66,7 +56,7 @@ function Chat() {
         />
         <section ref={messagesRef} className={styles["messages"]}>
           {chats.get(chatId).messages.map((message) => {
-            return <Message message={message} />;
+            return <Message key={message.id} message={message} />;
           })}
         </section>
         <form className={styles["send-form"]} onSubmit={handleSendMessage}>

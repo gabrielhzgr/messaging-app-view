@@ -8,6 +8,8 @@ function useChats() {
   const auth = useAuth();
   useEffect(() => {
     async function getMessages() {
+      console.log("getting messages");
+
       try {
         const result = await api.messages.getMessages();
         if (result.error) {

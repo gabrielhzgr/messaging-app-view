@@ -1,6 +1,49 @@
+import { useContext, useEffect, useState } from "react";
+import ChatContext from "../../Contexts/ChatContext.jsx";
 import styles from "./UserIcon.module.css";
-function UserIcon({ name, lastName, profilePicUrl, connected }) {
+function UserIcon({ id, name, lastName, profilePicUrl, connected = false }) {
+  const [online, setOnline] = useState(false);
+
   let icon;
+
+  console.log(id);
+
+  const chats = useContext(ChatContext);
+
+  useEffect(() => {
+    function online() {
+      setOnline(connected);
+    }
+
+    online();
+  }, [connected]);
+
+  useEffect(() => {
+    function userIsOnline() {
+      setOnline(true);
+    }
+
+    function userIsOffline() {
+      setOnline(false);
+    }
+    if (chats && id) {
+      let { socket } = chats;
+      socket.emit("askUserOnline", id);
+
+      socket.on(`online_${id}`, userIsOnline);
+
+      socket.on(`offline_${id}`, userIsOffline);
+    }
+
+    return () => {
+      if (chats && id) {
+        let { socket } = chats;
+        socket.off(`online_${id}`, userIsOnline);
+
+        socket.off(`offline_${id}`, userIsOffline);
+      }
+    };
+  }, []);
 
   if (profilePicUrl) {
     icon = <img src={profilePicUrl} className={styles["user-icon"]} />;
@@ -15,8 +58,8 @@ function UserIcon({ name, lastName, profilePicUrl, connected }) {
     <div className={styles["user-icon-wrap"]}>
       {icon}
       <div
-        title={connected ? "online" : "offline"}
-        className={`${styles["status-dot"]} ${connected ? styles["connected"] : styles["offline"]}`}
+        title={online ? "online" : "offline"}
+        className={`${styles["status-dot"]} ${online ? styles["connected"] : styles["offline"]}`}
       ></div>
     </div>
   );
