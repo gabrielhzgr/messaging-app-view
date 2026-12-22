@@ -1,7 +1,7 @@
 import styles from "./Chat.module.css";
 import { useParams } from "react-router";
 import ChatContext from "../../Contexts/ChatContext.jsx";
-import { memo, useContext, useEffect, useRef } from "react";
+import { memo, useContext, useEffect, useRef, useState } from "react";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
 import { useNavigate } from "react-router";
 import useAuth from "../../Hooks/useAuth.jsx";
@@ -12,6 +12,7 @@ function Chat() {
   const messagesRef = useRef(null);
   const inputRef = useRef(null);
   const { chats, socket } = useContext(ChatContext);
+  const [image, setImage] = useState(false);
 
   console.log(socket);
 
@@ -47,29 +48,83 @@ function Chat() {
     );
   }
 
+  function handleChangeImage(e) {
+    setImage(e.target.files[0]);
+  }
+
+  function handleSendImage() {
+    let { id, username, name, lastName, profilePicUrl } = auth.user;
+    socket.emit(
+      "chat_image",
+      chatId,
+      { id, username, name, lastName, profilePicUrl },
+      chats.get(chatId).with,
+      image,
+    );
+  }
+
   if (chats && chats.get(chatId)) {
     return (
       <section className={styles["chat"]}>
-        <ProfileBar
-          user={chats.get(chatId).with}
-          connected={chats.get(chatId).with.connected}
-        />
-        <section ref={messagesRef} className={styles["messages"]}>
-          {chats.get(chatId).messages.map((message) => {
-            return <Message key={message.id} message={message} />;
-          })}
-        </section>
-        <form className={styles["send-form"]} onSubmit={handleSendMessage}>
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Send message..."
-            required
-          />
-          <button>
-            <span className="material-symbols-outlined">send</span>
-          </button>
-        </form>
+        {image ? (
+          <section className={styles["send-image-wrapper"]}>
+            <img
+              src={URL.createObjectURL(image)}
+              className={styles["send-image"]}
+              alt={image.name}
+            />
+
+            <section className={styles["section-caption"]}>
+              <input
+                type="text"
+                className={styles["input"]}
+                placeholder="caption"
+              />
+              <button className={styles["button"]} onClick={handleSendImage}>
+                <span className="material-symbols-outlined">send</span>
+              </button>
+            </section>
+          </section>
+        ) : (
+          <>
+            <ProfileBar
+              user={chats.get(chatId).with}
+              connected={chats.get(chatId).with.connected}
+            />
+            <section ref={messagesRef} className={styles["messages"]}>
+              {chats.get(chatId).messages.map((message) => {
+                return <Message key={message.id} message={message} />;
+              })}
+            </section>
+            <form className={styles["send-form"]} onSubmit={handleSendMessage}>
+              <label htmlFor={`input-image-${chatId}`} title="Send an image">
+                <span
+                  className={`${styles["image-icon"]} material-symbols-outlined`}
+                >
+                  image
+                  <input
+                    id={`input-image-${chatId}`}
+                    onChange={handleChangeImage}
+                    className={styles["input-image"]}
+                    type="file"
+                    accept="image/*"
+                  />
+                </span>
+              </label>
+
+              <input
+                ref={inputRef}
+                className={styles["input"]}
+                type="text"
+                placeholder="Send message..."
+                required
+              />
+              <button className={styles["button"]}>
+                <span className="material-symbols-outlined">send</span>
+              </button>
+            </form>
+          </>
+        )}
       </section>
     );
   } else {

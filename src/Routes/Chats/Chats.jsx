@@ -172,8 +172,7 @@ function Chats() {
 const OnlineUsers = () => {
   const [showing, setShowing] = useState(true);
   const [onlineUsers, setOnlineUsers] = useState(null);
-  const { chats, socket, setChats, setSelectedUsername } =
-    useContext(ChatContext);
+  const { chats, socket, setChats } = useContext(ChatContext);
   const auth = useAuth();
   const navigate = useNavigate();
 
@@ -244,7 +243,6 @@ const OnlineUsers = () => {
       navigate(`/chats/${chatId}`);
     }
     setShowing(false);
-    setSelectedUsername(user.username);
   }
 
   if (!showing) {
@@ -426,7 +424,7 @@ const FormSearch = () => {
 };
 
 const ChatList = () => {
-  const { chats, isPending } = useContext(ChatContext);
+  const { chats, socket, isPending } = useContext(ChatContext);
 
   return (
     <ul className={styles["chat-list"]}>
@@ -446,6 +444,8 @@ const ChatList = () => {
                   : "";
               const { id, name, lastName, profilePicUrl } =
                 chats.get(chatId).with;
+
+              socket.emit("joinPriv", chatId);
 
               return (
                 <NavLink

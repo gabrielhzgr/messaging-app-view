@@ -41,11 +41,22 @@
   bottom: 0;
   width: 100%;
   display: flex;
+  align-items: center;
   gap: 10px;
   max-height: fit-content;
 }
 
-.send-form input {
+.image-icon {
+  padding: 7px;
+  border-radius: 100%;
+}
+.image-icon:hover {
+  cursor: pointer;
+
+  background-color: var(--div-color);
+}
+
+.input {
   background-color: var(--div-color);
   border: none;
   padding: 10px;
@@ -57,7 +68,7 @@
   border-radius: 25px;
 }
 
-.send-form button {
+.button {
   background-color: var(--accent-color);
   width: 5%;
   padding: 7px;
@@ -69,4 +80,16 @@
 
 .send-form button span {
   color: var(--fg-color);
+}
+
+.input-image {
+  display: none;
+}
+
+.send-image {
+  max-width: 100%;
+}
+
+.section-caption {
+  display: flex;
 }
