@@ -83,7 +83,7 @@ function Chats() {
 
   useEffect(() => {
     function initSocket() {
-      const url = import.meta.env.VITE_DEV_MESSAGING_BASE;
+      const url = import.meta.env.VITE_SUPABASE_URL;
 
       const socket = io(url, {
         autoConnect: false,
