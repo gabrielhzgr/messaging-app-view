@@ -13,11 +13,9 @@ import UserIcon from "../../Components/UserIcon/UserIcon.jsx";
 import api from "../../api/api.js";
 import getChatRoom from "../../lib/getChatRoom.js";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
-import { createClient } from "@supabase/supabase-js";
 
 function Chats() {
   const [socket, setSocket] = useState(null);
-  const [supabase, setSupabase] = useState(null);
   const auth = useAuth();
   const [selectedChat, setSelectedChat] = useState(null);
 
@@ -83,7 +81,7 @@ function Chats() {
 
   useEffect(() => {
     function initSocket() {
-      const url = import.meta.env.VITE_SUPABASE_URL;
+      const url = import.meta.env.VITE_MESSAGING_API;
 
       const socket = io(url, {
         autoConnect: false,
@@ -94,21 +92,7 @@ function Chats() {
       setConnected(true);
     }
 
-    function initSupabase() {
-      const supabase = createClient(
-        import.meta.env.VITE_SUPABASE_URL,
-        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        {
-          accessToken: async () => {
-            return `Bearer ${auth.token.token}`;
-          },
-        },
-      );
-      setSupabase(supabase);
-    }
-
     initSocket();
-    initSupabase();
 
     return () => {
       if (socket) {
@@ -140,7 +124,6 @@ function Chats() {
           selectedChat,
           setSelectedChat,
           socket,
-          supabase,
           isPending,
           error,
         }}

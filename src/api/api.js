@@ -192,7 +192,7 @@ class Messages extends API {
   }
 }
 
-const baseUrl = import.meta.env.VITE_SUPABASE_URL;
+const baseUrl = import.meta.env.VITE_MESSAGING_API;
 const user = new User(baseUrl);
 const messages = new Messages(baseUrl);
 
