@@ -5,24 +5,25 @@ import { memo, useContext, useEffect, useRef, useState } from "react";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
 import { useNavigate } from "react-router";
 import useAuth from "../../Hooks/useAuth.jsx";
-
+import Error from "../../Components/Error/Error.jsx";
+import api from "../../api/api.js";
 function Chat() {
   const { chatId } = useParams();
   const navigate = useNavigate();
   const messagesRef = useRef(null);
   const inputRef = useRef(null);
+  const inputCaptionRef = useRef(null);
   const { chats, socket } = useContext(ChatContext);
   const [image, setImage] = useState(false);
-
-  console.log(socket);
-
+  const [error, setError] = useState(null);
+  //const [isPending, setPending] = useState(false);
   const auth = useAuth();
 
   const chatLength =
     chats && chats.get(chatId) && chats.get(chatId).messages.length;
 
   useEffect(() => {
-    if (chats && !chats.get(chatId)) {
+    if (!chats || !chats.get(chatId)) {
       navigate("/chats");
     }
   }, [chatId]);
@@ -36,36 +37,64 @@ function Chat() {
   }, [chatLength]);
 
   function handleSendMessage(e) {
-    let { id, username, name, lastName, profilePicUrl } = auth.user;
-    e.preventDefault();
-    const message = e.target.querySelector("input").value;
-    socket.emit(
-      "chat",
-      chatId,
-      { id, username, name, lastName, profilePicUrl },
-      chats.get(chatId).with,
-      message,
-    );
+    try {
+      console.log("sending message");
+
+      let { id, username, name, lastName, profilePicUrl } = auth.user;
+      // setPending(true);
+      e.preventDefault();
+      const message = inputRef.current.value;
+      socket.emit(
+        "chat",
+        chatId,
+        { id, username, name, lastName, profilePicUrl },
+        chats.get(chatId).with,
+        message,
+        "TEXT",
+      );
+    } catch (err) {
+      setError(err);
+    }
   }
 
   function handleChangeImage(e) {
     setImage(e.target.files[0]);
   }
 
-  function handleSendImage() {
-    let { id, username, name, lastName, profilePicUrl } = auth.user;
-    socket.emit(
-      "chat_image",
-      chatId,
-      { id, username, name, lastName, profilePicUrl },
-      chats.get(chatId).with,
-      image,
-    );
+  async function handleSendImage() {
+    try {
+      console.log("sending image");
+      let { id, username, name, lastName, profilePicUrl } = auth.user;
+      let results;
+      setImage(null);
+      results = await api.messages.uploadImage(
+        chats.get(chatId).with.id,
+        image,
+        inputCaptionRef.current.value,
+      );
+
+      if (results.error) {
+        setError(results.error);
+      } else {
+        socket.emit(
+          "chat",
+          chatId,
+          { id, username, name, lastName, profilePicUrl },
+          chats.get(chatId).with,
+          results.message,
+          "IMAGE",
+        );
+      }
+    } catch (err) {
+      setError(err);
+      setImage(null);
+    }
   }
 
   if (chats && chats.get(chatId)) {
     return (
       <section className={styles["chat"]}>
+        {error ? <Error error={error} /> : null}
         {image ? (
           <section className={styles["send-image-wrapper"]}>
             <img
@@ -77,10 +106,14 @@ function Chat() {
             <section className={styles["section-caption"]}>
               <input
                 type="text"
+                ref={inputCaptionRef}
                 className={styles["input"]}
                 placeholder="caption"
               />
-              <button className={styles["button"]} onClick={handleSendImage}>
+              <button
+                className={`${styles["button"]} ${styles["send-button"]}`}
+                onClick={handleSendImage}
+              >
                 <span className="material-symbols-outlined">send</span>
               </button>
             </section>
@@ -96,33 +129,42 @@ function Chat() {
                 return <Message key={message.id} message={message} />;
               })}
             </section>
-            <form className={styles["send-form"]} onSubmit={handleSendMessage}>
-              <label htmlFor={`input-image-${chatId}`} title="Send an image">
-                <span
-                  className={`${styles["image-icon"]} material-symbols-outlined`}
-                >
-                  image
-                  <input
-                    id={`input-image-${chatId}`}
-                    onChange={handleChangeImage}
-                    className={styles["input-image"]}
-                    type="file"
-                    accept="image/*"
-                  />
-                </span>
+            <section className={styles["send-message-section"]}>
+              <label
+                className={`${styles["image-icon"]} material-symbols-outlined`}
+              >
+                image
+                <input
+                  id={`input-image-${chatId}`}
+                  onChange={handleChangeImage}
+                  className={styles["input-image"]}
+                  type="file"
+                  accept="image/*"
+                />
               </label>
+              <form
+                className={styles["send-form"]}
+                onSubmit={handleSendMessage}
+              >
+                <label
+                  htmlFor={`input-image-${chatId}`}
+                  title="Send an image"
+                ></label>
 
-              <input
-                ref={inputRef}
-                className={styles["input"]}
-                type="text"
-                placeholder="Send message..."
-                required
-              />
-              <button className={styles["button"]}>
-                <span className="material-symbols-outlined">send</span>
-              </button>
-            </form>
+                <input
+                  ref={inputRef}
+                  className={styles["input"]}
+                  type="text"
+                  placeholder="Send message..."
+                  required
+                />
+                <button
+                  className={`${styles["button"]} ${styles["send-button"]}`}
+                >
+                  <span className="material-symbols-outlined">send</span>
+                </button>
+              </form>
+            </section>
           </>
         )}
       </section>
@@ -145,8 +187,9 @@ const Message = ({ message }) => {
   return (
     <article className={`${styles["message"]} `}>
       <span
-        className={`${styles["content"]} ${message.authorId == auth.user.id ? styles["from-me"] : styles["to-me"]}`}
+        className={`${styles["content"]} ${message.authorId == auth.user.id ? styles["from-me"] : styles["to-me"]} ${message.kind == "IMAGE" ? styles["content-image"] : ""}`}
       >
+        {message.kind == "IMAGE" ? <img src={message.imageUrl} /> : null}
         {message.content}
       </span>
     </article>

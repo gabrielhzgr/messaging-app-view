@@ -8,8 +8,6 @@ function useChats() {
   const auth = useAuth();
   useEffect(() => {
     async function getMessages() {
-      console.log("getting messages");
-
       try {
         const result = await api.messages.getMessages();
         if (result.error) {
@@ -31,7 +29,6 @@ function useChats() {
               } = chat[0];
 
               chatObj = {
-                unread: 0,
                 with: {
                   id: recipientId,
                   name: recipientName,
@@ -53,7 +50,6 @@ function useChats() {
                 authorProfilePicUrl,
               } = chat[0];
               chatObj = {
-                unread: 0,
                 with: {
                   id: authorId,
                   name: authorName,

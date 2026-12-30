@@ -13,8 +13,11 @@ import UserIcon from "../../Components/UserIcon/UserIcon.jsx";
 import api from "../../api/api.js";
 import getChatRoom from "../../lib/getChatRoom.js";
 import ProfileBar from "../../Components/ProfileBar/ProfileBar.jsx";
+import { createClient } from "@supabase/supabase-js";
+
 function Chats() {
   const [socket, setSocket] = useState(null);
+  const [supabase, setSupabase] = useState(null);
   const auth = useAuth();
   const [selectedChat, setSelectedChat] = useState(null);
 
@@ -61,8 +64,6 @@ function Chats() {
     }
 
     function askedOnline() {
-      console.log("got asked particularly");
-
       socket.emit(`online_${auth.user.id}`);
     }
 
@@ -93,7 +94,21 @@ function Chats() {
       setConnected(true);
     }
 
+    function initSupabase() {
+      const supabase = createClient(
+        import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        {
+          accessToken: async () => {
+            return `Bearer ${auth.token.token}`;
+          },
+        },
+      );
+      setSupabase(supabase);
+    }
+
     initSocket();
+    initSupabase();
 
     return () => {
       if (socket) {
@@ -125,6 +140,7 @@ function Chats() {
           selectedChat,
           setSelectedChat,
           socket,
+          supabase,
           isPending,
           error,
         }}
@@ -132,36 +148,8 @@ function Chats() {
         <section className={styles["chat-selection"]}>
           <FormSearch />
           <OnlineUsers />
-          <ul className={styles["tab-section"]}>
-            <NavLink
-              to={"/chats"}
-              className={({ isActive, isPending }) =>
-                isPending
-                  ? "pending"
-                  : isActive
-                    ? `${styles["active"]} ${styles["tab"]}`
-                    : ""
-              }
-            >
-              Chats
-            </NavLink>
-            <NavLink
-              to={"/groups"}
-              onClick={() => {
-                setSelectedChat(null);
-              }}
-              className={({ isActive, isPending }) =>
-                isPending
-                  ? "pending"
-                  : isActive
-                    ? `${styles["active"]} ${styles["tab"]}`
-                    : ""
-              }
-            >
-              Groups
-            </NavLink>
-          </ul>
-          {chats ? <ChatList /> : null}
+
+          <ChatList />
         </section>
         <Outlet />
       </ChatContext>
@@ -437,11 +425,10 @@ const ChatList = () => {
             .toArray()
             .map((chatId) => {
               const lastChat =
-                chats.get(chatId).messages.length > 0
-                  ? chats.get(chatId).messages[
-                      chats.get(chatId).messages.length - 1
-                    ].content
-                  : "";
+                chats.get(chatId).messages[
+                  chats.get(chatId).messages.length - 1
+                ];
+
               const { id, name, lastName, profilePicUrl } =
                 chats.get(chatId).with;
 
@@ -466,7 +453,9 @@ const ChatList = () => {
                       <span
                         className={styles["with"]}
                       >{`${name ? name : ""} ${lastName ? lastName : ""}`}</span>
-                      <span className={styles["content"]}>{lastChat}</span>
+                      <span className={styles["content"]}>
+                        {lastChat.imageUrl ? "🖼️" : lastChat.content}
+                      </span>
                     </span>
                   </section>
                   <section className={styles["last-messages"]}></section>

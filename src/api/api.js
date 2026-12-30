@@ -52,7 +52,7 @@ class User extends API {
     const formData = new FormData();
     formData.append("username", username);
     formData.append("name", name);
-    formData.append("lastName", username);
+    formData.append("lastName", lastName);
     formData.append("password", password);
     formData.append("profilePic", profilePic);
     const response = await fetch(url, {
@@ -99,11 +99,73 @@ class User extends API {
       };
     }
   }
+
+  async updateUser(id, username, name, lastName, profilePic) {
+    const url = `${this.baseUrl}/users/${id}`;
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("name", name);
+    formData.append("lastName", lastName);
+    formData.append("profilePic", profilePic);
+    const token = localStorage.getItem("token");
+    const jwt = JSON.parse(token).token;
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${jwt}` },
+      method: "PUT",
+      body: formData,
+    });
+
+    if (response.status == 200) {
+      const result = await response.json();
+      return result;
+    } else {
+      let error = await response.json();
+      return {
+        error: Object.assign(
+          new Response(error.name, {
+            status: response.status,
+            statusText: error.error,
+          }),
+          { name: error.name },
+        ),
+      };
+    }
+  }
 }
 
 class Messages extends API {
   constructor(baseUrl) {
     super(baseUrl);
+  }
+
+  async uploadImage(toId, image, caption = "") {
+    const url = `${this.baseUrl}/messages?kind=image&toId=${toId}`;
+    const formData = new FormData();
+    formData.append("image", image);
+    formData.append("caption", caption);
+    const token = localStorage.getItem("token");
+    const jwt = JSON.parse(token).token;
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${jwt}` },
+      method: "POST",
+      body: formData,
+    });
+
+    if (response.status == 200) {
+      const result = await response.json();
+      return result;
+    } else {
+      let error = await response.json();
+      return {
+        error: Object.assign(
+          new Response(error.name, {
+            status: response.status,
+            statusText: error.error,
+          }),
+          { name: error.name },
+        ),
+      };
+    }
   }
 
   async getMessages() {

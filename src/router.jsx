@@ -15,7 +15,7 @@ const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        path: ":chatType",
+        path: "chats",
         element: (
           <Fallback>
             <Chats />

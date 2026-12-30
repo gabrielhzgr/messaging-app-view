@@ -96,6 +96,7 @@ function AuthProvider({ children }) {
     <AuthContext
       value={{
         user,
+        setUser,
         token,
         error,
         isPending,

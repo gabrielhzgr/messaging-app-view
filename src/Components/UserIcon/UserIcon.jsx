@@ -6,8 +6,6 @@ function UserIcon({ id, name, lastName, profilePicUrl, connected = false }) {
 
   let icon;
 
-  console.log(id);
-
   const chats = useContext(ChatContext);
 
   useEffect(() => {
