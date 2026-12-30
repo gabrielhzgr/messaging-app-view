@@ -81,7 +81,7 @@ function Chats() {
 
   useEffect(() => {
     function initSocket() {
-      const url = import.meta.env.VITE_MESSAGING_API;
+      const url = import.meta.env.VITE_MESSAGING;
 
       const socket = io(url, {
         autoConnect: false,
