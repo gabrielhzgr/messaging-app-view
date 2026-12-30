@@ -30,6 +30,8 @@ class User extends API {
       },
     });
 
+    console.log(this.baseUrl);
+
     if (response.status == 200) {
       const { user, token } = await response.json();
       return { user, token };
